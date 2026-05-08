@@ -64,8 +64,14 @@ class App {
         $this->add('GET',  '/reports/crm',        'ReportController',    'crm');
 
         // Settings
-        $this->add('GET',  '/settings',                 'SettingsController',     'index');
-        $this->add('POST', '/settings/update',          'SettingsController',     'update');
+        $this->add('GET',  '/settings',                   'SettingsController', 'index');
+        $this->add('POST', '/settings/update',            'SettingsController', 'update');
+        $this->add('POST', '/settings/user/store',        'SettingsController', 'userStore');
+        $this->add('POST', '/settings/user/password',     'SettingsController', 'userPassword');
+        $this->add('POST', '/settings/user/toggle',       'SettingsController', 'userToggle');
+
+        // Reports - Profitability
+        $this->add('GET',  '/reports/profit',             'ReportController',   'profit');
 
         // Cash Closing
         $this->add('GET',  '/accounting/closing',       'CashClosingController',  'index');

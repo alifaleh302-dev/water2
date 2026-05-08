@@ -216,7 +216,7 @@ class ReportController extends Controller {
     public function customers(): void {
         Auth::require();
         $rows = Database::fetchAll(
-            "SELECT c.name, c.phone, c.neighborhood,
+            "SELECT c.id, c.name, c.phone, c.neighborhood,
                     COUNT(i.id) AS invoices,
                     COALESCE(SUM(i.net_amount),0) AS total_sales,
                     COALESCE(SUM(CASE WHEN i.status IN ('Unpaid','Partial') THEN i.due_amount ELSE 0 END),0) AS debt
@@ -254,9 +254,78 @@ class ReportController extends Controller {
              FROM driver_customer_portfolio dcp
              JOIN customers c ON dcp.customer_id=c.id
              JOIN drivers d ON dcp.driver_id=d.id
-             ORDER BY days_since DESC NULLS LAST"
+             ORDER BY days_since IS NULL ASC, days_since DESC"
         );
         $this->layout('reports.crm', compact('rows','inactiveDays'));
+    }
+
+    public function profit(): void {
+        Auth::require();
+        $from = $this->get('from', date('Y-01-01'));
+        $to   = $this->get('to',   date('Y-m-d'));
+
+        // Revenue by month
+        $revenue = Database::fetchAll(
+            "SELECT DATE_FORMAT(invoice_date,'%Y-%m') AS month,
+                    SUM(net_amount) AS total_revenue,
+                    SUM(paid_amount) AS collected,
+                    SUM(due_amount)  AS uncollected
+             FROM invoices
+             WHERE DATE(invoice_date) BETWEEN ? AND ?
+             GROUP BY DATE_FORMAT(invoice_date,'%Y-%m')
+             ORDER BY month",
+            [$from, $to]
+        );
+
+        // Expenses by month
+        $expenses = Database::fetchAll(
+            "SELECT DATE_FORMAT(expense_date,'%Y-%m') AS month,
+                    SUM(amount) AS total_expenses
+             FROM expenses
+             WHERE DATE(expense_date) BETWEEN ? AND ?
+             GROUP BY DATE_FORMAT(expense_date,'%Y-%m')
+             ORDER BY month",
+            [$from, $to]
+        );
+
+        // Supplier payments (cost) by month
+        $purchases = Database::fetchAll(
+            "SELECT DATE_FORMAT(invoice_date,'%Y-%m') AS month,
+                    SUM(paid_amount) AS total_purchases
+             FROM purchase_invoices
+             WHERE DATE(invoice_date) BETWEEN ? AND ?
+             GROUP BY DATE_FORMAT(invoice_date,'%Y-%m')
+             ORDER BY month",
+            [$from, $to]
+        );
+
+        // Merge into combined rows by month
+        $months = array_unique(array_merge(
+            array_column($revenue, 'month'),
+            array_column($expenses, 'month'),
+            array_column($purchases, 'month')
+        ));
+        sort($months);
+
+        $revMap = array_column($revenue,  null, 'month');
+        $expMap = array_column($expenses, null, 'month');
+        $purMap = array_column($purchases,null, 'month');
+
+        $rows = [];
+        foreach ($months as $m) {
+            $rev  = (float)($revMap[$m]['total_revenue']   ?? 0);
+            $exp  = (float)($expMap[$m]['total_expenses']  ?? 0);
+            $pur  = (float)($purMap[$m]['total_purchases'] ?? 0);
+            $rows[] = [
+                'month'     => $m,
+                'revenue'   => $rev,
+                'expenses'  => $exp,
+                'purchases' => $pur,
+                'profit'    => round($rev - $exp - $pur, 2),
+            ];
+        }
+
+        $this->layout('reports.profit', compact('rows','from','to'));
     }
 }
 
@@ -267,6 +336,7 @@ class SettingsController extends Controller {
         $users    = Database::fetchAll("SELECT id,username,role,is_active FROM users ORDER BY id");
         $this->layout('settings.index', compact('settings','users'));
     }
+
     public function update(): void {
         Auth::requireAdmin();
         $updates = $this->post('settings',[]);
@@ -277,5 +347,49 @@ class SettingsController extends Controller {
             );
         }
         $this->json(['success'=>true,'message'=>'تم حفظ الإعدادات']);
+    }
+
+    public function userStore(): void {
+        Auth::requireAdmin();
+        $username = trim($this->post('username',''));
+        $password = trim($this->post('password',''));
+        $role     = $this->post('role','Accountant');
+        if (!$username || !$password) {
+            $this->json(['success'=>false,'message'=>'اسم المستخدم وكلمة المرور مطلوبان'],422);
+        }
+        $exists = Database::fetchValue("SELECT id FROM users WHERE username=?",[$username]);
+        if ($exists) {
+            $this->json(['success'=>false,'message'=>'اسم المستخدم موجود مسبقاً'],422);
+        }
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        Database::query(
+            "INSERT INTO users (username,password_hash,role) VALUES (?,?,?)",
+            [$username, $hash, $role]
+        );
+        $this->json(['success'=>true,'message'=>'تم إضافة المستخدم بنجاح']);
+    }
+
+    public function userPassword(): void {
+        Auth::requireAdmin();
+        $uid      = (int)$this->post('user_id');
+        $password = trim($this->post('password',''));
+        if (!$password || strlen($password) < 4) {
+            $this->json(['success'=>false,'message'=>'كلمة المرور قصيرة جداً (4 أحرف على الأقل)'],422);
+        }
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        Database::query("UPDATE users SET password_hash=? WHERE id=?",[$hash,$uid]);
+        $this->json(['success'=>true,'message'=>'تم تغيير كلمة المرور']);
+    }
+
+    public function userToggle(): void {
+        Auth::requireAdmin();
+        $uid    = (int)$this->post('user_id');
+        $active = (int)$this->post('is_active',0);
+        // Prevent disabling yourself
+        if ($uid === Auth::id()) {
+            $this->json(['success'=>false,'message'=>'لا يمكنك إيقاف حسابك الخاص'],422);
+        }
+        Database::query("UPDATE users SET is_active=? WHERE id=?",[$active,$uid]);
+        $this->json(['success'=>true,'message'=> $active ? 'تم تفعيل المستخدم' : 'تم إيقاف المستخدم']);
     }
 }

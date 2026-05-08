@@ -114,6 +114,10 @@ function navActive(string $prefix): string {
         <i class="bi bi-radar"></i>
         <span>مراقبة السوق</span>
       </a>
+      <a href="/reports/profit" class="nav-item <?= navActive('/reports/profit') ?>">
+        <i class="bi bi-cash-stack"></i>
+        <span>الربحية الشهرية</span>
+      </a>
     </div>
 
     <?php if(\Auth::isAdmin()): ?>
