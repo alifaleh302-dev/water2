@@ -64,8 +64,18 @@ class App {
         $this->add('GET',  '/reports/crm',        'ReportController',    'crm');
 
         // Settings
-        $this->add('GET',  '/settings',           'SettingsController',  'index');
-        $this->add('POST', '/settings/update',    'SettingsController',  'update');
+        $this->add('GET',  '/settings',                 'SettingsController',     'index');
+        $this->add('POST', '/settings/update',          'SettingsController',     'update');
+
+        // Cash Closing
+        $this->add('GET',  '/accounting/closing',       'CashClosingController',  'index');
+        $this->add('POST', '/accounting/closing/store', 'CashClosingController',  'store');
+
+        // Suppliers
+        $this->add('GET',  '/suppliers',                'SupplierController',     'index');
+        $this->add('POST', '/suppliers/store',          'SupplierController',     'store');
+        $this->add('POST', '/suppliers/invoice/store',  'SupplierController',     'storeInvoice');
+        $this->add('POST', '/suppliers/pay',            'SupplierController',     'pay');
     }
 
     private function add(string $method, string $uri, string $controller, string $action): void {
@@ -80,16 +90,19 @@ class App {
 
         foreach ($this->routes as $route) {
             if ($route['method'] === $method && $route['uri'] === $uri) {
-                // Try individual file first, then OtherControllers.php
+                // Try individual file first, then OtherControllers.php, then Phase2Controllers.php
                 $controllerFile = APP_PATH . '/Controllers/' . $route['controller'] . '.php';
                 $otherFile      = APP_PATH . '/Controllers/OtherControllers.php';
+                $phase2File     = APP_PATH . '/Controllers/Phase2Controllers.php';
                 if (file_exists($controllerFile)) {
                     require_once $controllerFile;
-                } elseif (file_exists($otherFile)) {
-                    require_once $otherFile;
                 } else {
-                    http_response_code(500);
-                    exit("Controller not found: " . $route['controller']);
+                    if (file_exists($otherFile))  require_once $otherFile;
+                    if (file_exists($phase2File)) require_once $phase2File;
+                    if (!class_exists($route['controller'])) {
+                        http_response_code(500);
+                        exit("Controller not found: " . $route['controller']);
+                    }
                 }
                 $ctrl = new $route['controller']();
                 $ctrl->{$route['action']}();

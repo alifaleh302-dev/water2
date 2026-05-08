@@ -86,6 +86,14 @@ function navActive(string $prefix): string {
         <i class="bi bi-journal-text"></i>
         <span>قيود اليومية</span>
       </a>
+      <a href="/accounting/closing" class="nav-item <?= navActive('/accounting/closing') ?>">
+        <i class="bi bi-safe2"></i>
+        <span>إقفال الصندوق</span>
+      </a>
+      <a href="/suppliers" class="nav-item <?= navActive('/suppliers') ?>">
+        <i class="bi bi-building"></i>
+        <span>الموردون</span>
+      </a>
     </div>
 
     <div class="nav-section-label">التقارير والذكاء</div>
