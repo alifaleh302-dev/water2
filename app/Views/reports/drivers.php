@@ -1,5 +1,7 @@
 <?php $page_title='أداء السائقين'; $breadcrumb='التقارير > السائقون'; $breadcrumb_icon='bi-bar-chart'; ?>
 <?php
+$breadcrumb_actions = '<button class="btn btn-ghost print-only" onclick="window.print()"><i class="bi bi-printer"></i> طباعة (PDF)</button>';
+
 $totalTrips       = array_sum(array_column($rows, 'trips'));
 $totalCommissions = array_sum(array_column($rows, 'commissions'));
 $totalSales       = array_sum(array_column($rows, 'sales'));

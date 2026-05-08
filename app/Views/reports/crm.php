@@ -1,5 +1,7 @@
 <?php $page_title='مراقبة السوق (CRM)'; $breadcrumb='التقارير > مراقبة السوق'; $breadcrumb_icon='bi-radar'; ?>
 <?php
+$breadcrumb_actions = '<button class="btn btn-ghost print-only" onclick="window.print()"><i class="bi bi-printer"></i> طباعة (PDF)</button>';
+
 $urgent   = array_filter($rows, fn($r) => ($r['days_since'] ?? 999) >= $inactiveDays);
 $moderate = array_filter($rows, fn($r) => ($r['days_since'] ?? 999) >= ceil($inactiveDays / 2) && ($r['days_since'] ?? 999) < $inactiveDays);
 $active   = array_filter($rows, fn($r) => ($r['days_since'] ?? 999) < ceil($inactiveDays / 2));

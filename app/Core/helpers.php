@@ -28,3 +28,18 @@ function csrf(): string {
     }
     return '<input type="hidden" name="_csrf" value="' . $_SESSION['csrf_token'] . '">';
 }
+
+/**
+ * Checks if the given date is within a closed financial period.
+ * Automatically outputs JSON error and exits if it is closed.
+ */
+function checkClosedPeriod(string $date): void {
+    $closedUntil = setting('closed_until');
+    if ($closedUntil && $date <= $closedUntil) {
+        header('Content-Type: application/json');
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'عفواً، لا يمكن إجراء عمليات في فترة مالية مغلقة. (مغلق حتى: ' . $closedUntil . ')']);
+        exit;
+    }
+}
+

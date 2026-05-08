@@ -16,6 +16,8 @@ class CashClosingController extends Controller {
 
     public function store(): void {
         Auth::require();
+        $closingDate = date('Y-m-d'); // Ideally should come from request if they can close past days, but using today
+        checkClosedPeriod($closingDate);
         $opening  = (float) $this->post('opening_balance', 0);
         $expected = (float) $this->post('expected_amount', 0);
         $actual   = (float) $this->post('actual_amount', 0);
@@ -90,6 +92,7 @@ class SupplierController extends Controller {
 
     public function storeInvoice(): void {
         Auth::require();
+        checkClosedPeriod(date('Y-m-d'));
         $supplierId  = (int)   $this->post('supplier_id');
         $total       = (float) $this->post('total_amount', 0);
         $paid        = (float) $this->post('paid_amount',  0);
@@ -139,6 +142,7 @@ class SupplierController extends Controller {
 
     public function pay(): void {
         Auth::require();
+        checkClosedPeriod(date('Y-m-d'));
         $supplierId = (int)   $this->post('supplier_id');
         $amount     = (float) $this->post('amount', 0);
         if ($amount <= 0) { $this->json(['success'=>false,'message'=>'المبلغ غير صحيح'], 422); }

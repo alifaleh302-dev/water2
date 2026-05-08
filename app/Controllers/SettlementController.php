@@ -28,6 +28,7 @@ class SettlementController extends Controller {
         Auth::require();
         $customerId = (int) $this->post('customer_id');
         $amount     = (float) $this->post('amount');
+        checkClosedPeriod(date('Y-m-d'));
 
         if ($amount <= 0) {
             $this->json(['success'=>false,'message'=>'المبلغ يجب أن يكون أكبر من الصفر'],400);

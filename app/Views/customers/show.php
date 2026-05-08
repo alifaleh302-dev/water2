@@ -27,7 +27,10 @@ $debtLimit     = (int) Database::setting('debt_limit_alert', 5000);
       </div>
     </div>
   </div>
-  <div style="display:flex;gap:8px">
+  <div style="display:flex;gap:8px" class="breadcrumb-actions">
+    <button class="btn btn-ghost print-only" onclick="window.print()" style="color:var(--text)">
+      <i class="bi bi-printer"></i> طباعة (PDF)
+    </button>
     <?php if($totalDue > 0): ?>
     <button class="btn btn-success" onclick="openDebtModal()">
       <i class="bi bi-cash-coin"></i> تسديد الدين

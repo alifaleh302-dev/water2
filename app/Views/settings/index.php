@@ -12,7 +12,12 @@ $labels = [
   'open_trip_hours_alert' => ['label' => 'ساعات الرحلة المفتوحة',    'icon' => 'bi-clock-history',   'suffix' => 'ساعة'],
   'station_name'          => ['label' => 'اسم المحطة',               'icon' => 'bi-building',        'suffix' => ''],
   'currency'              => ['label' => 'العملة',                   'icon' => 'bi-currency-exchange','suffix' => ''],
+  'closed_until'          => ['label' => 'تاريخ الإغلاق المالي',     'icon' => 'bi-lock-fill',       'suffix' => 'يمنع التعديل قبله'],
 ];
+// Ensure closed_until exists in settings array
+$foundClosed = false;
+foreach($settings as $s) { if($s['setting_key'] === 'closed_until') $foundClosed = true; }
+if(!$foundClosed) $settings[] = ['setting_key'=>'closed_until', 'setting_value'=>''];
 ?>
 
 <div class="grid-2">
@@ -36,11 +41,19 @@ $labels = [
           <?php endif; ?>
         </label>
         <div style="display:flex;align-items:center;gap:8px">
-          <input type="text"
-                 name="settings[<?= e($s['setting_key']) ?>]"
-                 class="form-control"
-                 value="<?= e($s['setting_value']) ?>"
-                 id="set_<?= e($s['setting_key']) ?>">
+          <?php if($s['setting_key'] === 'closed_until'): ?>
+            <input type="date"
+                   name="settings[<?= e($s['setting_key']) ?>]"
+                   class="form-control"
+                   value="<?= e($s['setting_value']) ?>"
+                   id="set_<?= e($s['setting_key']) ?>">
+          <?php else: ?>
+            <input type="text"
+                   name="settings[<?= e($s['setting_key']) ?>]"
+                   class="form-control"
+                   value="<?= e($s['setting_value']) ?>"
+                   id="set_<?= e($s['setting_key']) ?>">
+          <?php endif; ?>
           <?php if($meta['suffix']): ?>
           <span style="font-size:13px;color:var(--text-dim);white-space:nowrap"><?= $meta['suffix'] ?></span>
           <?php endif; ?>

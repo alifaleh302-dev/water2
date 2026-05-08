@@ -1,5 +1,7 @@
 <?php $page_title='تقرير المبيعات'; $breadcrumb='التقارير > المبيعات'; $breadcrumb_icon='bi-graph-up-arrow'; ?>
 <?php
+$breadcrumb_actions = '<button class="btn btn-ghost print-only" onclick="window.print()"><i class="bi bi-printer"></i> طباعة (PDF)</button>';
+
 // Summary totals
 $grandTotal   = array_sum(array_column($rows, 'total'));
 $grandPaid    = array_sum(array_column($rows, 'paid'));

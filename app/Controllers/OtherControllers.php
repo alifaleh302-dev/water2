@@ -341,10 +341,13 @@ class SettingsController extends Controller {
         Auth::requireAdmin();
         $updates = $this->post('settings',[]);
         foreach ($updates as $key => $val) {
-            Database::query(
-                "UPDATE settings SET setting_value=? WHERE setting_key=?",
-                [trim($val), $key]
-            );
+            $val = trim($val);
+            $exists = Database::fetchValue("SELECT 1 FROM settings WHERE setting_key=?", [$key]);
+            if ($exists) {
+                Database::query("UPDATE settings SET setting_value=? WHERE setting_key=?", [$val, $key]);
+            } else {
+                Database::query("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)", [$key, $val]);
+            }
         }
         $this->json(['success'=>true,'message'=>'تم حفظ الإعدادات']);
     }

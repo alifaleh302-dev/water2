@@ -1,5 +1,7 @@
 <?php $page_title='تقرير الربحية'; $breadcrumb='التقارير > الربحية الشهرية'; $breadcrumb_icon='bi-cash-stack'; ?>
 <?php
+$breadcrumb_actions = '<button class="btn btn-ghost print-only" onclick="window.print()"><i class="bi bi-printer"></i> طباعة (PDF)</button>';
+
 $totalRevenue  = array_sum(array_column($rows, 'revenue'));
 $totalExpenses = array_sum(array_column($rows, 'expenses'));
 $totalPurchases= array_sum(array_column($rows, 'purchases'));

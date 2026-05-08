@@ -28,6 +28,7 @@ class TripController extends Controller {
 
     public function store(): void {
         Auth::require();
+        checkClosedPeriod(date('Y-m-d'));
         $driverId  = (int) $this->post('driver_id');
         $truckId   = (int) $this->post('truck_id');
         $commission= (float) $this->post('commission_amount', 0);
@@ -41,6 +42,7 @@ class TripController extends Controller {
 
     public function settle(): void {
         Auth::require();
+        checkClosedPeriod(date('Y-m-d'));
         $tripId  = (int) $this->post('trip_id');
         $entries = json_decode($this->post('entries', '[]'), true);
 

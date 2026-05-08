@@ -1,5 +1,7 @@
 <?php $page_title='تقرير الزبائن'; $breadcrumb='التقارير > الزبائن'; $breadcrumb_icon='bi-person-lines-fill'; ?>
 <?php
+$breadcrumb_actions = '<button class="btn btn-ghost print-only" onclick="window.print()"><i class="bi bi-printer"></i> طباعة (PDF)</button>';
+
 $totalSales   = array_sum(array_column($rows, 'total_sales'));
 $totalDebt    = array_sum(array_column($rows, 'debt'));
 $totalCount   = count($rows);
