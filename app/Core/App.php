@@ -1,0 +1,103 @@
+<?php
+class App {
+    private array $routes = [];
+
+    public function __construct() {
+        $this->registerRoutes();
+    }
+
+    private function registerRoutes(): void {
+        // Auth
+        $this->add('GET',  '/',                  'AuthController',      'loginPage');
+        $this->add('GET',  '/auth/login',         'AuthController',      'loginPage');
+        $this->add('POST', '/auth/login',         'AuthController',      'login');
+        $this->add('GET',  '/auth/logout',        'AuthController',      'logout');
+
+        // Dashboard
+        $this->add('GET',  '/dashboard',          'DashboardController', 'index');
+        $this->add('GET',  '/api/dashboard/stats','DashboardController', 'stats');
+
+        // Trips
+        $this->add('GET',  '/trips',              'TripController',      'index');
+        $this->add('POST', '/trips/store',        'TripController',      'store');
+        $this->add('GET',  '/trips/open',         'TripController',      'openTrips');
+        $this->add('POST', '/trips/settle',       'TripController',      'settle');
+        $this->add('POST', '/trips/close',        'TripController',      'close');
+
+        // Customers
+        $this->add('GET',  '/customers',          'CustomerController',  'index');
+        $this->add('POST', '/customers/store',    'CustomerController',  'store');
+        $this->add('GET',  '/customers/show',     'CustomerController',  'show');
+        $this->add('POST', '/customers/update',   'CustomerController',  'update');
+        $this->add('GET',  '/api/customers/search','CustomerController', 'search');
+
+        // Debt Settlement
+        $this->add('POST', '/settlements/debt',   'SettlementController','debtSettle');
+        $this->add('GET',  '/settlements',        'SettlementController','index');
+
+        // Drivers
+        $this->add('GET',  '/drivers',            'DriverController',    'index');
+        $this->add('POST', '/drivers/store',      'DriverController',    'store');
+        $this->add('POST', '/drivers/update',     'DriverController',    'update');
+
+        // Trucks
+        $this->add('GET',  '/trucks',             'TruckController',     'index');
+        $this->add('POST', '/trucks/store',       'TruckController',     'store');
+
+        // Expenses
+        $this->add('GET',  '/expenses',           'ExpenseController',   'index');
+        $this->add('POST', '/expenses/store',     'ExpenseController',   'store');
+
+        // Inventory
+        $this->add('GET',  '/inventory',          'InventoryController', 'index');
+        $this->add('POST', '/inventory/purchase', 'InventoryController', 'purchase');
+        $this->add('POST', '/inventory/issue',    'InventoryController', 'issue');
+
+        // Accounting
+        $this->add('GET',  '/accounting/chart',   'AccountingController','chart');
+        $this->add('GET',  '/accounting/journal', 'AccountingController','journal');
+
+        // Reports
+        $this->add('GET',  '/reports/sales',      'ReportController',    'sales');
+        $this->add('GET',  '/reports/customers',  'ReportController',    'customers');
+        $this->add('GET',  '/reports/drivers',    'ReportController',    'drivers');
+        $this->add('GET',  '/reports/crm',        'ReportController',    'crm');
+
+        // Settings
+        $this->add('GET',  '/settings',           'SettingsController',  'index');
+        $this->add('POST', '/settings/update',    'SettingsController',  'update');
+    }
+
+    private function add(string $method, string $uri, string $controller, string $action): void {
+        $this->routes[] = compact('method', 'uri', 'controller', 'action');
+    }
+
+    public function run(): void {
+        $method = $_SERVER['REQUEST_METHOD'];
+        $uri    = strtok($_SERVER['REQUEST_URI'], '?');
+        $uri    = '/' . trim($uri, '/');
+        if ($uri === '//') $uri = '/';
+
+        foreach ($this->routes as $route) {
+            if ($route['method'] === $method && $route['uri'] === $uri) {
+                // Try individual file first, then OtherControllers.php
+                $controllerFile = APP_PATH . '/Controllers/' . $route['controller'] . '.php';
+                $otherFile      = APP_PATH . '/Controllers/OtherControllers.php';
+                if (file_exists($controllerFile)) {
+                    require_once $controllerFile;
+                } elseif (file_exists($otherFile)) {
+                    require_once $otherFile;
+                } else {
+                    http_response_code(500);
+                    exit("Controller not found: " . $route['controller']);
+                }
+                $ctrl = new $route['controller']();
+                $ctrl->{$route['action']}();
+                return;
+            }
+        }
+
+        http_response_code(404);
+        require APP_PATH . '/Views/errors/404.php';
+    }
+}

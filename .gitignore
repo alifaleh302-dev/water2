@@ -1,0 +1,5 @@
+Water-ERP
+water-erp/.env
+*.log
+.DS_Store
+Thumbs.db
